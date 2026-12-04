@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+‎<html>
+‎<head>
+‎<meta name="viewport" content="width=device-width, initial-scale=1">
+‎<title> Thether USD Demo</title>
+‎<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+‎</head>
+‎<body>
+‎<h2> Thether USD Demo (USD)</h2>
+‎<p>Sepolia. real USDT or Tether.</p>
+‎<button id="connect">Connect Wallet</button>
+‎<button id="deploy" disabled>Deploy Token</button>
+‎<p id="status">Not connected</p>
+<script>
+‎let signer;
+‎
+‎const status = document.getElementById("status");
+status.textContent = window.ethereum
+ ? "MetaMask detected"
+ : "MetaMask NOT detected";
+‎
+‎document.getElementById("connect").onclick = async () => {
+‎ try {
+‎  if (!window.ethereum) {
+‎   throw Error("No wallet detected. Open in MetaMask Browser.");
+‎  }
+‎
+‎  const provider = new ethers.BrowserProvider(window.ethereum);
+‎  await provider.send("eth_requestAccounts", []);
+‎
+‎  const network = await provider.getNetwork();
+‎  if (network.chainId !== 11155111n) {
+‎   throw Error("Please switch to Sepolia.");
+‎  }
+‎
+‎  signer = await provider.getSigner();
+‎  status.textContent = "Wallet connected to Sepolia.";
+‎  document.getElementById("deploy").disabled = false;
+‎ } catch (e) {
+‎  status.textContent = e.message;
+‎ }
+‎};
+‎
+‎document.getElementById("deploy").onclick = async () => {
+‎ try {
+‎  status.textContent = "Loading contract files...";
+‎
+‎  const abi = await (await fetch(
+‎   "/ClassroomUSD_sol_ThetherUSD.abi"
+‎  )).json();
+‎
+‎  const bin = (await (await fetch(
+‎   "/ClassroomUSD_sol_ThetherUSD.bin"
+‎  )).text()).trim();
+‎
+‎  const factory = new ethers.ContractFactory(
+‎   abi, "0x" + bin, signer
+‎  );
+‎
+‎  status.textContent = "Review the deployment in MetaMask.";
+‎  const contract = await factory.deploy();
+‎
+‎  status.textContent = "Waiting for confirmation...";
+‎  await contract.waitForDeployment();
+‎
+‎  status.textContent =
+‎   " deployed at: " + await contract.getAddress();
+‎
+‎ } catch (e) {
+‎  status.textContent = e.shortMessage || e.message;
+‎ }
+‎};
+‎</script>
+‎</body>
+‎</hDe
